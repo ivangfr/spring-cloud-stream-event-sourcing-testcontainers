@@ -20,9 +20,8 @@ import org.testcontainers.cassandra.CassandraContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-/** This class has the same test as {@link UserEventListenerTest} using a different style */
 @Testcontainers
-class UserEventListener2Test {
+class UserEventListenerTests {
 
   @Container
   private static final CassandraContainer cassandraContainer =

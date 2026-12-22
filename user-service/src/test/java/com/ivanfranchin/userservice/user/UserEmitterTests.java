@@ -24,7 +24,7 @@ import tools.jackson.databind.json.JsonMapper;
 @SpringBootTest
 @ImportTestcontainers(MySQLTestcontainers.class)
 @Import(TestChannelBinderConfiguration.class)
-class UserEmitterTest {
+class UserEmitterTests {
 
   @Autowired private OutputDestination outputDestination;
 

@@ -12,7 +12,7 @@ import org.springframework.boot.testcontainers.context.ImportTestcontainers;
 
 @DataJpaTest
 @ImportTestcontainers(MySQLTestcontainers.class)
-class UserRepositoryTest {
+class UserRepositoryTests {
 
   @Autowired private UserRepository userRepository;
 

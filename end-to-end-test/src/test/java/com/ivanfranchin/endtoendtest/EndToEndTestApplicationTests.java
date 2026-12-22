@@ -8,6 +8,7 @@ import com.ivanfranchin.endtoendtest.dto.MessageError;
 import com.ivanfranchin.endtoendtest.dto.UpdateUserRequest;
 import com.ivanfranchin.endtoendtest.dto.UserEventResponse;
 import com.ivanfranchin.endtoendtest.dto.UserResponse;
+import java.net.URI;
 import java.time.Duration;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
@@ -16,23 +17,20 @@ import org.junit.jupiter.api.TestMethodOrder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
-@AutoConfigureTestRestTemplate
+@AutoConfigureRestTestClient
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 class EndToEndTestApplicationTests extends AbstractTestcontainers {
 
   private static final Logger log = LoggerFactory.getLogger(EndToEndTestApplicationTests.class);
 
-  @Autowired private TestRestTemplate testRestTemplate;
+  @Autowired private RestTestClient restTestClient;
 
   /*
    * GET /api/users
@@ -41,13 +39,20 @@ class EndToEndTestApplicationTests extends AbstractTestcontainers {
   @Test
   @Order(1)
   void testGetUsersWhenThereIsNone() {
-    String userServiceUrl = String.format("%s/users", USER_SERVICE_API_URL);
-    ResponseEntity<UserResponse[]> responseEntity =
-        testRestTemplate.getForEntity(userServiceUrl, UserResponse[].class);
+    URI userServiceUri = URI.create(String.format("%s/users", USER_SERVICE_API_URL));
+    UserResponse[] userResponses =
+        restTestClient
+            .get()
+            .uri(userServiceUri)
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectBody(UserResponse[].class)
+            .returnResult()
+            .getResponseBody();
 
-    assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.OK);
-    assertThat(responseEntity.getBody()).isNotNull();
-    assertThat(responseEntity.getBody()).isEmpty();
+    assertThat(userResponses).isNotNull();
+    assertThat(userResponses).isEmpty();
   }
 
   /*
@@ -57,18 +62,25 @@ class EndToEndTestApplicationTests extends AbstractTestcontainers {
   @Test
   @Order(2)
   void testGetUserWhenNonExistent() {
-    String userServiceUrl = String.format("%s/users/%s", USER_SERVICE_API_URL, 1L);
-    ResponseEntity<MessageError> responseEntity =
-        testRestTemplate.getForEntity(userServiceUrl, MessageError.class);
+    URI userServiceUri = URI.create(String.format("%s/users/%s", USER_SERVICE_API_URL, 1L));
+    MessageError messageError =
+        restTestClient
+            .get()
+            .uri(userServiceUri)
+            .exchange()
+            .expectStatus()
+            .isNotFound()
+            .expectBody(MessageError.class)
+            .returnResult()
+            .getResponseBody();
 
-    assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-    assertThat(responseEntity.getBody()).isNotNull();
-    assertThat(responseEntity.getBody().timestamp()).isNotEmpty();
-    assertThat(responseEntity.getBody().status()).isEqualTo(404);
-    assertThat(responseEntity.getBody().error()).isEqualTo("Not Found");
-    assertThat(responseEntity.getBody().message()).isEqualTo("User with id '1' doesn't exist.");
-    assertThat(responseEntity.getBody().path()).isEqualTo("/api/users/1");
-    assertThat(responseEntity.getBody().errors()).isNull();
+    assertThat(messageError).isNotNull();
+    assertThat(messageError.timestamp()).isNotEmpty();
+    assertThat(messageError.status()).isEqualTo(404);
+    assertThat(messageError.error()).isEqualTo("Not Found");
+    assertThat(messageError.message()).isEqualTo("User with id '1' doesn't exist.");
+    assertThat(messageError.path()).isEqualTo("/api/users/1");
+    assertThat(messageError.errors()).isNull();
   }
 
   /*
@@ -79,28 +91,32 @@ class EndToEndTestApplicationTests extends AbstractTestcontainers {
   @Order(3)
   void testCreateUser() {
     CreateUserRequest createUserRequest = new CreateUserRequest("email@test", "fullName", true);
-    String userServiceUrl = String.format("%s/users", USER_SERVICE_API_URL);
-    ResponseEntity<UserResponse> responseEntity =
-        testRestTemplate.postForEntity(userServiceUrl, createUserRequest, UserResponse.class);
+    URI userServiceUri = URI.create(String.format("%s/users", USER_SERVICE_API_URL));
+    UserResponse userResponse =
+        restTestClient
+            .post()
+            .uri(userServiceUri)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(createUserRequest)
+            .exchange()
+            .expectStatus()
+            .isCreated()
+            .expectBody(UserResponse.class)
+            .returnResult()
+            .getResponseBody();
 
-    assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-    assertThat(responseEntity.getBody()).isNotNull();
-    assertThat(responseEntity.getBody().id()).isEqualTo(1L);
-    assertThat(responseEntity.getBody().email()).isEqualTo(createUserRequest.email());
-    assertThat(responseEntity.getBody().fullName()).isEqualTo(createUserRequest.fullName());
-    assertThat(responseEntity.getBody().active()).isEqualTo(createUserRequest.active());
+    assertThat(userResponse).isNotNull();
+    assertThat(userResponse.id()).isEqualTo(1L);
+    assertThat(userResponse.email()).isEqualTo(createUserRequest.email());
+    assertThat(userResponse.fullName()).isEqualTo(createUserRequest.fullName());
+    assertThat(userResponse.active()).isEqualTo(createUserRequest.active());
 
     await()
         .atMost(AT_MOST_DURATION)
         .pollInterval(POLL_INTERVAL_DURATION)
         .untilAsserted(() -> {
           log.info("Waiting for event-service to receive the message and process ...");
-          String eventServiceUrl = String.format("%s/events?userId=%s", EVENT_SERVICE_API_URL, 1L);
-          ResponseEntity<UserEventResponse[]> eventServiceResponseEntity =
-              testRestTemplate.getForEntity(eventServiceUrl, UserEventResponse[].class);
-          assertThat(eventServiceResponseEntity.getStatusCode()).isEqualTo(HttpStatus.OK);
-          assertThat(eventServiceResponseEntity.getBody()).isNotNull();
-          UserEventResponse[] userEventResponses = eventServiceResponseEntity.getBody();
+          UserEventResponse[] userEventResponses = getUserEventResponses(1L);
           assertThat(userEventResponses.length).isEqualTo(1);
           assertThat(userEventResponses[0].type()).isEqualTo("CREATED");
         });
@@ -115,31 +131,32 @@ class EndToEndTestApplicationTests extends AbstractTestcontainers {
   void testUpdateUser() {
     Long userId = 1L;
     UpdateUserRequest updateUserRequest = new UpdateUserRequest(null, null, false);
-    HttpEntity<UpdateUserRequest> requestUpdate = new HttpEntity<>(updateUserRequest);
-    String userServiceUrl = String.format("%s/users/%s", USER_SERVICE_API_URL, userId);
-    ResponseEntity<UserResponse> responseEntity =
-        testRestTemplate.exchange(
-            userServiceUrl, HttpMethod.PUT, requestUpdate, UserResponse.class);
+    URI userServiceUri = URI.create(String.format("%s/users/%s", USER_SERVICE_API_URL, userId));
+    UserResponse userResponse =
+        restTestClient
+            .put()
+            .uri(userServiceUri)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(updateUserRequest)
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectBody(UserResponse.class)
+            .returnResult()
+            .getResponseBody();
 
-    assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.OK);
-    assertThat(responseEntity.getBody()).isNotNull();
-    assertThat(responseEntity.getBody().id()).isEqualTo(userId);
-    assertThat(responseEntity.getBody().email()).isEqualTo("email@test");
-    assertThat(responseEntity.getBody().fullName()).isEqualTo("fullName");
-    assertThat(responseEntity.getBody().active()).isEqualTo(updateUserRequest.active());
+    assertThat(userResponse).isNotNull();
+    assertThat(userResponse.id()).isEqualTo(userId);
+    assertThat(userResponse.email()).isEqualTo("email@test");
+    assertThat(userResponse.fullName()).isEqualTo("fullName");
+    assertThat(userResponse.active()).isEqualTo(updateUserRequest.active());
 
     await()
         .atMost(AT_MOST_DURATION)
         .pollInterval(POLL_INTERVAL_DURATION)
         .untilAsserted(() -> {
           log.info("Waiting for event-service to receive the message and process ...");
-          String eventServiceUrl =
-              String.format("%s/events?userId=%s", EVENT_SERVICE_API_URL, userId);
-          ResponseEntity<UserEventResponse[]> eventServiceResponseEntity =
-              testRestTemplate.getForEntity(eventServiceUrl, UserEventResponse[].class);
-          assertThat(eventServiceResponseEntity.getStatusCode()).isEqualTo(HttpStatus.OK);
-          assertThat(eventServiceResponseEntity.getBody()).isNotNull();
-          UserEventResponse[] userEventResponses = eventServiceResponseEntity.getBody();
+          UserEventResponse[] userEventResponses = getUserEventResponses(userId);
           assertThat(userEventResponses.length).isEqualTo(2);
           assertThat(userEventResponses[1].type()).isEqualTo("UPDATED");
         });
@@ -149,21 +166,27 @@ class EndToEndTestApplicationTests extends AbstractTestcontainers {
   @Order(5)
   void testUpdateUserWhenNonExistent() {
     UpdateUserRequest updateUserRequest = new UpdateUserRequest("email@test", "fullName", true);
+    URI userServiceUri = URI.create(String.format("%s/users/%s", USER_SERVICE_API_URL, 2L));
+    MessageError messageError =
+        restTestClient
+            .put()
+            .uri(userServiceUri)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(updateUserRequest)
+            .exchange()
+            .expectStatus()
+            .isNotFound()
+            .expectBody(MessageError.class)
+            .returnResult()
+            .getResponseBody();
 
-    HttpEntity<UpdateUserRequest> requestUpdate = new HttpEntity<>(updateUserRequest);
-    String userServiceUrl = String.format("%s/users/%s", USER_SERVICE_API_URL, 2L);
-    ResponseEntity<MessageError> responseEntity =
-        testRestTemplate.exchange(
-            userServiceUrl, HttpMethod.PUT, requestUpdate, MessageError.class);
-
-    assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-    assertThat(responseEntity.getBody()).isNotNull();
-    assertThat(responseEntity.getBody().timestamp()).isNotEmpty();
-    assertThat(responseEntity.getBody().status()).isEqualTo(404);
-    assertThat(responseEntity.getBody().error()).isEqualTo("Not Found");
-    assertThat(responseEntity.getBody().message()).isEqualTo("User with id '2' doesn't exist.");
-    assertThat(responseEntity.getBody().path()).isEqualTo("/api/users/2");
-    assertThat(responseEntity.getBody().errors()).isNull();
+    assertThat(messageError).isNotNull();
+    assertThat(messageError.timestamp()).isNotEmpty();
+    assertThat(messageError.status()).isEqualTo(404);
+    assertThat(messageError.error()).isEqualTo("Not Found");
+    assertThat(messageError.message()).isEqualTo("User with id '2' doesn't exist.");
+    assertThat(messageError.path()).isEqualTo("/api/users/2");
+    assertThat(messageError.errors()).isNull();
   }
 
   /*
@@ -174,25 +197,26 @@ class EndToEndTestApplicationTests extends AbstractTestcontainers {
   @Order(6)
   void testDeleteUser() {
     Long userId = 1L;
-    String userServiceUrl = String.format("%s/users/%s", USER_SERVICE_API_URL, userId);
-    ResponseEntity<Void> responseEntity =
-        testRestTemplate.exchange(userServiceUrl, HttpMethod.DELETE, null, Void.class);
+    URI userServiceUri = URI.create(String.format("%s/users/%s", USER_SERVICE_API_URL, userId));
+    byte[] responseBody =
+        restTestClient
+            .delete()
+            .uri(userServiceUri)
+            .exchange()
+            .expectStatus()
+            .isNoContent()
+            .expectBody()
+            .returnResult()
+            .getResponseBody();
 
-    assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
-    assertThat(responseEntity.getBody()).isNull();
+    assertThat(responseBody).isNull();
 
     await()
         .atMost(AT_MOST_DURATION)
         .pollInterval(POLL_INTERVAL_DURATION)
         .untilAsserted(() -> {
           log.info("Waiting for event-service to receive the message and process ...");
-          String eventServiceUrl =
-              String.format("%s/events?userId=%s", EVENT_SERVICE_API_URL, userId);
-          ResponseEntity<UserEventResponse[]> eventServiceResponseEntity =
-              testRestTemplate.getForEntity(eventServiceUrl, UserEventResponse[].class);
-          assertThat(eventServiceResponseEntity.getStatusCode()).isEqualTo(HttpStatus.OK);
-          assertThat(eventServiceResponseEntity.getBody()).isNotNull();
-          UserEventResponse[] userEventResponses = eventServiceResponseEntity.getBody();
+          UserEventResponse[] userEventResponses = getUserEventResponses(userId);
           assertThat(userEventResponses.length).isEqualTo(3);
           assertThat(userEventResponses[2].type()).isEqualTo("DELETED");
         });
@@ -201,18 +225,43 @@ class EndToEndTestApplicationTests extends AbstractTestcontainers {
   @Test
   @Order(7)
   void testDeleteUserWhenNonExistent() {
-    String userServiceUrl = String.format("%s/users/%s", USER_SERVICE_API_URL, 2L);
-    ResponseEntity<MessageError> responseEntity =
-        testRestTemplate.exchange(userServiceUrl, HttpMethod.DELETE, null, MessageError.class);
+    URI userServiceUri = URI.create(String.format("%s/users/%s", USER_SERVICE_API_URL, 2L));
+    MessageError messageError =
+        restTestClient
+            .delete()
+            .uri(userServiceUri)
+            .exchange()
+            .expectStatus()
+            .isNotFound()
+            .expectBody(MessageError.class)
+            .returnResult()
+            .getResponseBody();
 
-    assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-    assertThat(responseEntity.getBody()).isNotNull();
-    assertThat(responseEntity.getBody().timestamp()).isNotEmpty();
-    assertThat(responseEntity.getBody().status()).isEqualTo(404);
-    assertThat(responseEntity.getBody().error()).isEqualTo("Not Found");
-    assertThat(responseEntity.getBody().message()).isEqualTo("User with id '2' doesn't exist.");
-    assertThat(responseEntity.getBody().path()).isEqualTo("/api/users/2");
-    assertThat(responseEntity.getBody().errors()).isNull();
+    assertThat(messageError).isNotNull();
+    assertThat(messageError.timestamp()).isNotEmpty();
+    assertThat(messageError.status()).isEqualTo(404);
+    assertThat(messageError.error()).isEqualTo("Not Found");
+    assertThat(messageError.message()).isEqualTo("User with id '2' doesn't exist.");
+    assertThat(messageError.path()).isEqualTo("/api/users/2");
+    assertThat(messageError.errors()).isNull();
+  }
+
+  private UserEventResponse[] getUserEventResponses(Long userId) {
+    URI eventServiceUri =
+        URI.create(String.format("%s/events?userId=%s", EVENT_SERVICE_API_URL, userId));
+    UserEventResponse[] userEventResponses =
+        restTestClient
+            .get()
+            .uri(eventServiceUri)
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectBody(UserEventResponse[].class)
+            .returnResult()
+            .getResponseBody();
+
+    assertThat(userEventResponses).isNotNull();
+    return userEventResponses;
   }
 
   public static final Duration AT_MOST_DURATION = Duration.ofSeconds(10);

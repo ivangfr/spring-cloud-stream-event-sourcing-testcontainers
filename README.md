@@ -226,7 +226,7 @@ flowchart TB
 
   > The `start-apps.sh` script sources [`scripts/my-functions.sh`](scripts/my-functions.sh) for container log-waiting utilities.
 
-## Applications URLs
+## Application URLs
 
 | Application   | URL                                   |
 |---------------|---------------------------------------|
@@ -315,7 +315,12 @@ partitions.
   docker compose down -v
   ```
 
-## Running tests
+## Running Unit Tests
+
+- To run all the tests, run the command below:
+  ```bash
+  ./mvnw clean test
+  ```
 
 - **event-service**
 
@@ -332,19 +337,20 @@ partitions.
     ./mvnw clean test --projects user-service
     ```
 
-  - Run the command below to start the End-to-End Tests
-    > **Warning**: Make sure you have `user-service` and `event-service` Docker images.
-    
-    > **Note**: `Testcontainers` will start automatically `ZooKeeper`, `Kafka`, `MySQL`, `Cassandra`, `user-service` and `event-service` Docker containers before the tests begin and will shut them down when the tests finish.
- 
-    - Using `JSON`
-      ```bash
-      ./mvnw clean test --projects end-to-end-test -DargLine="-Dspring.profiles.active=test"
-      ```
-    - Using `Avro`
-      ```bash
-      ./mvnw clean test --projects end-to-end-test -DargLine="-Dspring.profiles.active=test,avro"
-      ```
+## Running End-to-End Tests
+
+> **Warning**: Make sure you have `user-service` and `event-service` Docker images.
+
+> **Note**: `Testcontainers` will start automatically `ZooKeeper`, `Kafka`, `MySQL`, `Cassandra`, `user-service` and `event-service` Docker containers before the tests begin and will shut them down when the tests finish.
+
+- Using `JSON`
+  ```bash
+  ./mvnw clean test --projects end-to-end-test -DargLine="-Dspring.profiles.active=test"
+  ```
+- Using `Avro`
+  ```bash
+  ./mvnw clean test --projects end-to-end-test -DargLine="-Dspring.profiles.active=test,avro"
+  ```
 
 ## Cleanup
 

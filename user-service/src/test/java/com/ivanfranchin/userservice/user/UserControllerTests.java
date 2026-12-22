@@ -32,7 +32,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.json.JsonMapper;
 
 @WebMvcTest(UserController.class)
-class UserControllerTest {
+class UserControllerTests {
 
   @Autowired private MockMvc mockMvc;
 

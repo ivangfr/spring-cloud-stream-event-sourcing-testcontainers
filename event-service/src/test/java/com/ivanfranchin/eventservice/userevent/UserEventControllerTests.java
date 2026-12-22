@@ -24,7 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 @WebMvcTest(UserEventController.class)
-class UserEventControllerTest {
+class UserEventControllerTests {
 
   @Autowired private MockMvc mockMvc;
 
