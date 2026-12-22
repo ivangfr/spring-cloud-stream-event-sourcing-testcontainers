@@ -15,9 +15,9 @@ import org.testcontainers.utility.DockerImageName;
 @Testcontainers
 public abstract class AbstractTestcontainers {
 
-  private static final MySQLContainer mySQLContainer = new MySQLContainer("mysql:9.7.1");
+  private static final MySQLContainer mySQLContainer = new MySQLContainer("mysql:9.7.4");
   private static final CassandraContainer cassandraContainer =
-      new CassandraContainer("cassandra:5.0.8");
+      new CassandraContainer("cassandra:5.0.9");
   private static final ConfluentKafkaContainer kafkaContainer =
       new ConfluentKafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.9.5"));
   private static final GenericContainer<?> schemaRegistryContainer =

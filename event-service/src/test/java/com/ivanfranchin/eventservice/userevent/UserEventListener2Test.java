@@ -26,7 +26,7 @@ class UserEventListener2Test {
 
   @Container
   private static final CassandraContainer cassandraContainer =
-      new CassandraContainer("cassandra:5.0.8");
+      new CassandraContainer("cassandra:5.0.9");
 
   @Test
   void testUsers() {

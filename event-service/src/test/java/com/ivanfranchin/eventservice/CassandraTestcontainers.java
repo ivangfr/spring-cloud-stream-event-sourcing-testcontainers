@@ -8,5 +8,5 @@ public class CassandraTestcontainers {
 
   @Container @ServiceConnection
   private static final CassandraContainer cassandraContainer =
-      new CassandraContainer("cassandra:5.0.8");
+      new CassandraContainer("cassandra:5.0.9");
 }

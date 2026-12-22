@@ -93,19 +93,17 @@ class EndToEndTestApplicationTests extends AbstractTestcontainers {
     await()
         .atMost(AT_MOST_DURATION)
         .pollInterval(POLL_INTERVAL_DURATION)
-        .untilAsserted(
-            () -> {
-              log.info("Waiting for event-service to receive the message and process ...");
-              String eventServiceUrl =
-                  String.format("%s/events?userId=%s", EVENT_SERVICE_API_URL, 1L);
-              ResponseEntity<UserEventResponse[]> eventServiceResponseEntity =
-                  testRestTemplate.getForEntity(eventServiceUrl, UserEventResponse[].class);
-              assertThat(eventServiceResponseEntity.getStatusCode()).isEqualTo(HttpStatus.OK);
-              assertThat(eventServiceResponseEntity.getBody()).isNotNull();
-              UserEventResponse[] userEventResponses = eventServiceResponseEntity.getBody();
-              assertThat(userEventResponses.length).isEqualTo(1);
-              assertThat(userEventResponses[0].type()).isEqualTo("CREATED");
-            });
+        .untilAsserted(() -> {
+          log.info("Waiting for event-service to receive the message and process ...");
+          String eventServiceUrl = String.format("%s/events?userId=%s", EVENT_SERVICE_API_URL, 1L);
+          ResponseEntity<UserEventResponse[]> eventServiceResponseEntity =
+              testRestTemplate.getForEntity(eventServiceUrl, UserEventResponse[].class);
+          assertThat(eventServiceResponseEntity.getStatusCode()).isEqualTo(HttpStatus.OK);
+          assertThat(eventServiceResponseEntity.getBody()).isNotNull();
+          UserEventResponse[] userEventResponses = eventServiceResponseEntity.getBody();
+          assertThat(userEventResponses.length).isEqualTo(1);
+          assertThat(userEventResponses[0].type()).isEqualTo("CREATED");
+        });
   }
 
   /*
@@ -133,19 +131,18 @@ class EndToEndTestApplicationTests extends AbstractTestcontainers {
     await()
         .atMost(AT_MOST_DURATION)
         .pollInterval(POLL_INTERVAL_DURATION)
-        .untilAsserted(
-            () -> {
-              log.info("Waiting for event-service to receive the message and process ...");
-              String eventServiceUrl =
-                  String.format("%s/events?userId=%s", EVENT_SERVICE_API_URL, userId);
-              ResponseEntity<UserEventResponse[]> eventServiceResponseEntity =
-                  testRestTemplate.getForEntity(eventServiceUrl, UserEventResponse[].class);
-              assertThat(eventServiceResponseEntity.getStatusCode()).isEqualTo(HttpStatus.OK);
-              assertThat(eventServiceResponseEntity.getBody()).isNotNull();
-              UserEventResponse[] userEventResponses = eventServiceResponseEntity.getBody();
-              assertThat(userEventResponses.length).isEqualTo(2);
-              assertThat(userEventResponses[1].type()).isEqualTo("UPDATED");
-            });
+        .untilAsserted(() -> {
+          log.info("Waiting for event-service to receive the message and process ...");
+          String eventServiceUrl =
+              String.format("%s/events?userId=%s", EVENT_SERVICE_API_URL, userId);
+          ResponseEntity<UserEventResponse[]> eventServiceResponseEntity =
+              testRestTemplate.getForEntity(eventServiceUrl, UserEventResponse[].class);
+          assertThat(eventServiceResponseEntity.getStatusCode()).isEqualTo(HttpStatus.OK);
+          assertThat(eventServiceResponseEntity.getBody()).isNotNull();
+          UserEventResponse[] userEventResponses = eventServiceResponseEntity.getBody();
+          assertThat(userEventResponses.length).isEqualTo(2);
+          assertThat(userEventResponses[1].type()).isEqualTo("UPDATED");
+        });
   }
 
   @Test
@@ -187,19 +184,18 @@ class EndToEndTestApplicationTests extends AbstractTestcontainers {
     await()
         .atMost(AT_MOST_DURATION)
         .pollInterval(POLL_INTERVAL_DURATION)
-        .untilAsserted(
-            () -> {
-              log.info("Waiting for event-service to receive the message and process ...");
-              String eventServiceUrl =
-                  String.format("%s/events?userId=%s", EVENT_SERVICE_API_URL, userId);
-              ResponseEntity<UserEventResponse[]> eventServiceResponseEntity =
-                  testRestTemplate.getForEntity(eventServiceUrl, UserEventResponse[].class);
-              assertThat(eventServiceResponseEntity.getStatusCode()).isEqualTo(HttpStatus.OK);
-              assertThat(eventServiceResponseEntity.getBody()).isNotNull();
-              UserEventResponse[] userEventResponses = eventServiceResponseEntity.getBody();
-              assertThat(userEventResponses.length).isEqualTo(3);
-              assertThat(userEventResponses[2].type()).isEqualTo("DELETED");
-            });
+        .untilAsserted(() -> {
+          log.info("Waiting for event-service to receive the message and process ...");
+          String eventServiceUrl =
+              String.format("%s/events?userId=%s", EVENT_SERVICE_API_URL, userId);
+          ResponseEntity<UserEventResponse[]> eventServiceResponseEntity =
+              testRestTemplate.getForEntity(eventServiceUrl, UserEventResponse[].class);
+          assertThat(eventServiceResponseEntity.getStatusCode()).isEqualTo(HttpStatus.OK);
+          assertThat(eventServiceResponseEntity.getBody()).isNotNull();
+          UserEventResponse[] userEventResponses = eventServiceResponseEntity.getBody();
+          assertThat(userEventResponses.length).isEqualTo(3);
+          assertThat(userEventResponses[2].type()).isEqualTo("DELETED");
+        });
   }
 
   @Test

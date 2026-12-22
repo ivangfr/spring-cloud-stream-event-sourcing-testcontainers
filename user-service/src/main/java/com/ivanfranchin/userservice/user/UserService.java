@@ -35,10 +35,9 @@ public class UserService {
   public void validateUserExistsByEmail(String email) {
     userRepository
         .findUserByEmail(email)
-        .ifPresent(
-            user -> {
-              throw new UserEmailDuplicatedException(
-                  String.format("User with email '%s' already exist.", email));
-            });
+        .ifPresent(user -> {
+          throw new UserEmailDuplicatedException(
+              String.format("User with email '%s' already exist.", email));
+        });
   }
 }
