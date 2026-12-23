@@ -63,7 +63,7 @@ public class UserController {
       userService.validateUserExistsByEmail(updateUserRequestEmail);
     }
 
-    updateUserRequest.applyTo(user);
+    updateUserRequest.update(user);
 
     // -- Saving to MySQL and sending event to Kafka is not an atomic transaction!
     user = userService.saveUser(user);

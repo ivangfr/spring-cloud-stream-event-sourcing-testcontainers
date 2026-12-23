@@ -9,7 +9,7 @@ public record UpdateUserRequest(
     @Schema(example = "Ivan Franchin 2") String fullName,
     @Schema(example = "false") Boolean active) {
 
-  public void applyTo(User user) {
+  public void update(User user) {
     if (email != null) {
       user.setEmail(email);
     }
